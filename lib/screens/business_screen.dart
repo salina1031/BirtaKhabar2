@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../providers/news_provider.dart';
 import '../models/business_model.dart';
+import '../utils/responsive.dart';
 
 class BusinessScreen extends StatelessWidget {
   const BusinessScreen({super.key});
@@ -22,13 +23,15 @@ class BusinessScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Local Businesses')),
       body: businesses.isEmpty
           ? const Center(child: Text('No businesses listed yet.'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(12),
-              itemCount: businesses.length,
-              itemBuilder: (context, i) {
-                final b = businesses[i];
-                return _BusinessCard(business: b, onCall: () => _call(b.phone));
-              },
+          : ResponsiveBody(
+              child: ListView.builder(
+                padding: const EdgeInsets.all(12),
+                itemCount: businesses.length,
+                itemBuilder: (context, i) {
+                  final b = businesses[i];
+                  return _BusinessCard(business: b, onCall: () => _call(b.phone));
+                },
+              ),
             ),
     );
   }
@@ -55,7 +58,9 @@ class _BusinessCard extends StatelessWidget {
         ),
         title: Row(
           children: [
-            Expanded(child: Text(business.name, style: const TextStyle(fontWeight: FontWeight.w600))),
+            Expanded(
+              child: Text(business.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
             if (business.isFeatured)
               const Chip(
                 label: Text('Featured', style: TextStyle(fontSize: 10)),
@@ -68,7 +73,8 @@ class _BusinessCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(business.category),
-            if (business.address != null) Text(business.address!, style: const TextStyle(fontSize: 12)),
+            if (business.address != null)
+              Text(business.address!, style: const TextStyle(fontSize: 12)),
           ],
         ),
         trailing: IconButton(

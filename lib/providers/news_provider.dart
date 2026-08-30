@@ -24,10 +24,10 @@ class NewsProvider with ChangeNotifier {
     return _articles.where((a) => a.category == _selectedCategory).toList();
   }
 
- List<AlertModel> get alerts => _alerts;
+  List<AlertModel> get alerts => _alerts;
 
-List<AlertModel> get activeAlerts =>
-    _alerts.where((a) => a.isActive).toList();
+  List<AlertModel> get activeAlerts =>
+      _alerts.where((a) => a.isActive).toList();
 
   List<BusinessModel> get businesses {
     final featured = _businesses.where((b) => b.isFeatured).toList();
@@ -178,6 +178,20 @@ List<AlertModel> get activeAlerts =>
     await _firestore.collection('articles').doc(articleId).update({
       'commentCount': FieldValue.increment(1),
     });
+  }
+
+  Stream<List<Map<String, dynamic>>> commentsStream(String articleId) {
+    return _firestore
+        .collection('articles')
+        .doc(articleId)
+        .collection('comments')
+        .orderBy('timestamp', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs.map((d) {
+              final data = d.data();
+              data['id'] = d.id;
+              return data;
+            }).toList());
   }
 
   // ---------- Alerts ----------

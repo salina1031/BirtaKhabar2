@@ -33,7 +33,6 @@ class AuthProvider with ChangeNotifier {
       if (doc.exists) {
         _user = UserModel.fromFirestore(doc);
       } else {
-        // Create profile if missing (edge case)
         _user = UserModel(
           uid: firebaseUser.uid,
           name: firebaseUser.displayName ?? 'User',
@@ -107,6 +106,10 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> sendPasswordReset(String email) async {
+    await _auth.sendPasswordResetEmail(email: email.trim());
+  }
+
   Future<void> updateProfile({
     String? name,
     bool? notifyAlerts,
@@ -127,8 +130,6 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  /// Call this once from Firebase Console or a secure admin script
-  /// to promote a user to admin by setting role = 'admin'.
   Future<void> setPremium(bool value) async {
     if (_user == null) return;
     await _firestore.collection('users').doc(_user!.uid).update({'isPremium': value});

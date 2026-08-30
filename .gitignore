@@ -18,3 +18,7 @@ lib/firebase_options.dart
 .DS_Store
 *.log
 .env
+
+# Firebase credentials/ Google service account credentials
+serviceAccountKey.json
+**/serviceAccountKey.json
