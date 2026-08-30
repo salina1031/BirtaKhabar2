@@ -1,0 +1,19 @@
+# Flutter
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+*.iml
+.idea/
+*.lock
+
+# Firebase
+google-services.json
+GoogleService-Info.plist
+firebase_options.dart.bak
+
+# Misc
+.DS_Store
+*.log
+.env
