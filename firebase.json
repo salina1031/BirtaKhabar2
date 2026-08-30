@@ -1,1 +1,20 @@
-{"flutter":{"platforms":{"dart":{"lib/firebase_options.dart":{"projectId":"birtakhabar","configurations":{"android":"1:770308863554:android:487e7a9cca0f2537a0dfdb","web":"1:770308863554:web:09938729aba320ffa0dfdb","windows":"1:770308863554:web:3b9dd7c86c25c6aea0dfdb"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "birtakhabar",
+          "configurations": {
+            "android": "1:770308863554:android:487e7a9cca0f2537a0dfdb",
+            "web": "1:770308863554:web:09938729aba320ffa0dfdb",
+            "windows": "1:770308863554:web:3b9dd7c86c25c6aea0dfdb"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}
