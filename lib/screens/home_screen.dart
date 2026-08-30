@@ -10,10 +10,11 @@ import '../widgets/category_chips.dart';
 import '../widgets/alert_banner.dart';
 import '../widgets/premium_banner.dart';
 import '../utils/responsive.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  final VoidCallback? onOpenAlerts;
+
+  const HomeScreen({super.key, this.onOpenAlerts});
 
   @override
   Widget build(BuildContext context) {
@@ -36,20 +37,37 @@ class HomeScreen extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.only(right: 8),
               child: Chip(
-                avatar: Icon(Icons.workspace_premium, size: 16, color: Color(0xFFFFB300)),
-                label: Text('Premium', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                avatar: Icon(
+                  Icons.workspace_premium,
+                  size: 16,
+                  color: Color(0xFFFFB300),
+                ),
+                label: Text(
+                  'Premium',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                ),
                 visualDensity: VisualDensity.compact,
                 backgroundColor: Color(0xFFFFF8E1),
               ),
             ),
-          if (news.activeAlerts.isNotEmpty)
-            IconButton(
-              icon: Badge(
-                label: Text('${news.activeAlerts.length}'),
-                child: const Icon(Icons.notifications_active),
-              ),
-              onPressed: () {},
-            ),
+          IconButton(
+            tooltip: 'Alerts',
+            icon: news.activeAlerts.isEmpty
+                ? const Icon(Icons.notifications_none)
+                : Badge(
+                    label: Text('${news.activeAlerts.length}'),
+                    child: const Icon(Icons.notifications_active),
+                  ),
+            onPressed: () {
+              if (onOpenAlerts != null) {
+                onOpenAlerts!();
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Open the Alerts tab below')),
+                );
+              }
+            },
+          ),
         ],
       ),
       body: Column(
@@ -76,7 +94,9 @@ class HomeScreen extends StatelessWidget {
                             if (articleIndex >= news.articles.length) {
                               return const SizedBox.shrink();
                             }
-                            return _ArticleCard(article: news.articles[articleIndex]);
+                            return _ArticleCard(
+                              article: news.articles[articleIndex],
+                            );
                           },
                         ),
                       ),
@@ -111,7 +131,7 @@ class _EmptyFeed extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Admins can publish local Birtamode & Nepal news from the dashboard. Use the Admin dashboard to publish articles.',
+              'Admins can publish local Birtamode & Nepal news from the dashboard.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey[600]),
             ),
@@ -126,32 +146,53 @@ class _ArticleCard extends StatelessWidget {
   final ArticleModel article;
   const _ArticleCard({required this.article});
 
+  double _imageHeight(BuildContext context) {
+    final w = MediaQuery.sizeOf(context).width;
+    // Responsive cover height: phone ~180–200, tablet/desktop slightly taller
+    if (w >= 900) return 260;
+    if (w >= 600) return 220;
+    return (w * 0.48).clamp(160.0, 200.0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.read<AuthProvider>();
     final news = context.read<NewsProvider>();
     final primary = Theme.of(context).colorScheme.primary;
+    final imgH = _imageHeight(context);
+    final hasImage =
+        article.imageUrl != null && article.imageUrl!.trim().isNotEmpty;
 
     return Card(
+      clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (article.imageUrl != null && article.imageUrl!.isNotEmpty)
-            CachedNetworkImage(
-              imageUrl: article.imageUrl!,
-              height: 180,
+          if (hasImage)
+            SizedBox(
               width: double.infinity,
-              fit: BoxFit.cover,
-              placeholder: (_, __) => Container(
-                height: 180,
-                color: Colors.grey[200],
-                child: const Center(child: CircularProgressIndicator()),
-              ),
-              errorWidget: (_, __, ___) => Container(
-                height: 180,
-                color: Colors.grey[300],
-                child: const Icon(Icons.broken_image, size: 48),
+              height: imgH,
+              child: CachedNetworkImage(
+                imageUrl: article.imageUrl!,
+                width: double.infinity,
+                height: imgH,
+                fit: BoxFit.cover,
+                memCacheWidth: 1200,
+                placeholder: (_, __) => Container(
+                  height: imgH,
+                  color: Colors.grey[200],
+                  child: const Center(
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+                errorWidget: (_, __, ___) => Container(
+                  height: imgH,
+                  color: Colors.grey[300],
+                  child: const Center(
+                    child: Icon(Icons.broken_image_outlined, size: 48),
+                  ),
+                ),
               ),
             ),
           Padding(
@@ -162,7 +203,10 @@ class _ArticleCard extends StatelessWidget {
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20),
@@ -221,7 +265,9 @@ class _ArticleCard extends StatelessWidget {
                     IconButton(
                       icon: const Icon(Icons.share_outlined, size: 20),
                       onPressed: () {
-                        Share.share('${article.title}\n\n${article.content}\n\n— BirtaKhabar');
+                        Share.share(
+                          '${article.title}\n\n${article.content}\n\n— BirtaKhabar',
+                        );
                       },
                     ),
                   ],
@@ -241,9 +287,7 @@ class _ArticleCard extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (ctx) {
-        return _CommentsSheet(article: article);
-      },
+      builder: (ctx) => _CommentsSheet(article: article),
     );
   }
 }
@@ -304,22 +348,22 @@ class _CommentsSheetState extends State<_CommentsSheet> {
         height: maxH,
         child: Column(
           children: [
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Container(
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
+                color: Colors.grey[400],
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(16),
               child: Text(
-                'Comments',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                'Comments · ${widget.article.title}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
               ),
             ),
             const Divider(height: 1),
@@ -332,70 +376,41 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                   }
                   final comments = snap.data ?? [];
                   if (comments.isEmpty) {
-                    return Center(
-                      child: Text(
-                        'No comments yet. Be the first.',
-                        style: TextStyle(color: Colors.grey[600]),
-                      ),
-                    );
+                    return const Center(child: Text('No comments yet. Be first!'));
                   }
                   return ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.all(12),
                     itemCount: comments.length,
                     separatorBuilder: (_, __) => const Divider(height: 16),
                     itemBuilder: (context, i) {
                       final c = comments[i];
-                      final name = (c['userName'] as String?)?.isNotEmpty == true
-                          ? c['userName'] as String
-                          : 'User';
-                      final text = c['text'] as String? ?? '';
                       final ts = c['timestamp'];
-                      String timeStr = '';
-                      if (ts is Timestamp) {
-                        timeStr = DateFormat('dd MMM, HH:mm').format(ts.toDate());
+                      String time = '';
+                      if (ts != null) {
+                        try {
+                          final dt = (ts as dynamic).toDate() as DateTime;
+                          time = DateFormat('dd MMM, HH:mm').format(dt);
+                        } catch (_) {}
                       }
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          CircleAvatar(
-                            radius: 16,
-                            child: Text(
-                              name[0].toUpperCase(),
-                              style: const TextStyle(fontSize: 13),
-                            ),
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          c['userName']?.toString() ?? 'User',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      name,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                    if (timeStr.isNotEmpty) ...[
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        timeStr,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: Colors.grey[600],
-                                        ),
-                                      ),
-                                    ],
-                                  ],
+                        ),
+                        subtitle: Text(c['text']?.toString() ?? ''),
+                        trailing: time.isEmpty
+                            ? null
+                            : Text(
+                                time,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey[600],
                                 ),
-                                const SizedBox(height: 4),
-                                Text(text, style: const TextStyle(height: 1.35)),
-                              ],
-                            ),
-                          ),
-                        ],
+                              ),
                       );
                     },
                   );
@@ -410,17 +425,15 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                   Expanded(
                     child: TextField(
                       controller: _ctrl,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _send(),
                       decoration: const InputDecoration(
                         hintText: 'Write a comment…',
                         border: OutlineInputBorder(),
                         isDense: true,
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
                       ),
+                      minLines: 1,
+                      maxLines: 3,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _send(),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -451,45 +464,24 @@ class _AdCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      color: const Color(0xFFFFF8E1),
-      child: InkWell(
-        onTap: () {
-          // Navigate to profile where premium can be toggled
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Go to Profile → turn on Premium (Mock) to remove ads'),
-            ),
-          );
-        },
-        child: const Padding(
-          padding: EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Icon(Icons.campaign, color: Color(0xFFF57C00), size: 28),
-              SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Sponsored',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFFE65100),
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Support local businesses. Go Premium for an ad-free feed.',
-                      style: TextStyle(fontSize: 13, height: 1.3),
-                    ),
-                  ],
-                ),
+      color: const Color(0xFF1A237E),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            const Icon(Icons.campaign, color: Colors.white70),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Sponsored · Support local media with Premium (ad-free)',
+                style: TextStyle(color: Colors.white, fontSize: 13),
               ),
-              Icon(Icons.workspace_premium, color: Color(0xFFFFB300)),
-            ],
-          ),
+            ),
+            TextButton(
+              onPressed: () {},
+              child: const Text('Learn more', style: TextStyle(color: Color(0xFFFFB300))),
+            ),
+          ],
         ),
       ),
     );

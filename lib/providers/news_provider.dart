@@ -99,23 +99,15 @@ class NewsProvider with ChangeNotifier {
       notifyListeners();
     });
 
-    _tipsSub = _firestore
-        .collection('newsTips')
-        .where('status', isEqualTo: 'pending')
-        .orderBy('timestamp', descending: true)
-        .snapshots()
-        .listen((snap) {
-      _pendingTips = snap.docs.map((d) => TipModel.fromFirestore(d)).toList();
+    // Prefer simple query so admin always sees tips (no composite index required)
+    _tipsSub = _firestore.collection('newsTips').snapshots().listen((snap) {
+      final all = snap.docs.map((d) => TipModel.fromFirestore(d)).toList();
+      _pendingTips = all.where((t) => t.status == 'pending').toList()
+        ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
       notifyListeners();
-    }, onError: (_) {
-      // Index may be missing on first run – fall back to client filter
-      _firestore.collection('newsTips').snapshots().listen((snap) {
-        _pendingTips = snap.docs
-            .map((d) => TipModel.fromFirestore(d))
-            .where((t) => t.status == 'pending')
-            .toList();
-        notifyListeners();
-      });
+    }, onError: (e) {
+      debugPrint('Tips stream error: $e');
+      notifyListeners();
     });
   }
 
