@@ -3,9 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import '../providers/auth_provider.dart';
 import '../providers/news_provider.dart';
+import '../services/cloudinary_service.dart';
 
 class TipSubmitScreen extends StatefulWidget {
   const TipSubmitScreen({super.key});
@@ -30,28 +30,27 @@ class _TipSubmitScreenState extends State<TipSubmitScreen> {
 
   Future<void> _pickImage() async {
     final picker = ImagePicker();
-    final file = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1200);
+    final file = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1600,
+      imageQuality: 85,
+    );
     if (file != null) setState(() => _image = file);
   }
 
-   Future<void> _submit() async {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
 
-    // Read providers BEFORE any await
+    // Read providers before any await
     final auth = context.read<AuthProvider>();
     final news = context.read<NewsProvider>();
     final user = auth.user;
 
     try {
       String? imageUrl;
-      if (_image != null && !kIsWeb) {
-        final ref = FirebaseStorage.instance
-            .ref()
-            .child('tips')
-            .child('${DateTime.now().millisecondsSinceEpoch}.jpg');
-        await ref.putFile(File(_image!.path));
-        imageUrl = await ref.getDownloadURL();
+      if (_image != null) {
+        imageUrl = await CloudinaryService.uploadImage(_image!);
       }
 
       if (user == null) throw Exception('Not logged in');
@@ -101,7 +100,8 @@ class _TipSubmitScreenState extends State<TipSubmitScreen> {
                   labelText: 'Title',
                   border: OutlineInputBorder(),
                 ),
-                validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'Required' : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -112,21 +112,42 @@ class _TipSubmitScreenState extends State<TipSubmitScreen> {
                   border: OutlineInputBorder(),
                   alignLabelWithHint: true,
                 ),
-                validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'Required' : null,
               ),
               const SizedBox(height: 16),
               if (_image != null)
                 Stack(
                   children: [
-                    if (!kIsWeb)
-                      Image.file(File(_image!.path), height: 180, width: double.infinity, fit: BoxFit.cover)
-                    else
-                      const SizedBox(height: 80, child: Center(child: Text('Image selected'))),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: kIsWeb
+                          ? Image.network(
+                              _image!.path,
+                              height: 180,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(
+                                height: 180,
+                                color: Colors.grey.shade200,
+                                alignment: Alignment.center,
+                                child: const Text('Image selected'),
+                              ),
+                            )
+                          : Image.file(
+                              File(_image!.path),
+                              height: 180,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                            ),
+                    ),
                     Positioned(
                       top: 4,
                       right: 4,
                       child: IconButton(
-                        style: IconButton.styleFrom(backgroundColor: Colors.black54),
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.black54,
+                        ),
                         icon: const Icon(Icons.close, color: Colors.white),
                         onPressed: () => setState(() => _image = null),
                       ),
@@ -135,10 +156,23 @@ class _TipSubmitScreenState extends State<TipSubmitScreen> {
                 ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: _pickImage,
+                onPressed: _loading ? null : _pickImage,
                 icon: const Icon(Icons.photo_library_outlined),
-                label: Text(_image == null ? 'Add Photo (optional)' : 'Change Photo'),
+                label: Text(
+                  _image == null ? 'Add Photo (optional)' : 'Change Photo',
+                ),
               ),
+              if (!CloudinaryService.isConfigured) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Tip: set Cloudinary cloud name + unsigned preset in '
+                  'lib/services/cloudinary_service.dart',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.orange.shade800,
+                  ),
+                ),
+              ],
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: _loading ? null : _submit,
@@ -146,7 +180,10 @@ class _TipSubmitScreenState extends State<TipSubmitScreen> {
                     ? const SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
                     : const Text('Submit Tip'),
               ),
