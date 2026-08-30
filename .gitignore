@@ -12,7 +12,8 @@ build/
 google-services.json
 GoogleService-Info.plist
 firebase_options.dart.bak
-
+# Firebase configuration
+lib/firebase_options.dart
 # Misc
 .DS_Store
 *.log
