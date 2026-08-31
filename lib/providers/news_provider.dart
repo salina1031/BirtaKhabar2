@@ -42,6 +42,7 @@ class NewsProvider with ChangeNotifier {
   static const List<String> categories = [
     'All',
     'Local',
+    'National',
     'Emergency',
     'Politics',
     'Education',

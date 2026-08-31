@@ -15,11 +15,11 @@ class CloudinaryService {
   // ── PUT YOUR REAL VALUES HERE ─────────────────────────────────────────
   static const String cloudName = String.fromEnvironment(
     'CLOUDINARY_CLOUD_NAME',
-    defaultValue: 'dnfkmn92c', // e.g. 'dxxxxx'
+    defaultValue: 'dnfkmn92c',
   );
   static const String uploadPreset = String.fromEnvironment(
     'CLOUDINARY_UPLOAD_PRESET',
-    defaultValue: 'oqydqzto', // e.g. 'birtakhabar_unsigned'
+    defaultValue: 'oqydqzto', 
   );
   // ─────────────────────────────────────────────────────────────────────
  
